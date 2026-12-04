@@ -6,6 +6,7 @@
 
   <modelVersion>4.0.0</modelVersion>
 
+
   <!-- ===================== PROJECT IDENTITY ===================== -->
   <groupId>com.aarvitex</groupId>
   <artifactId>aarvitex-webapp</artifactId>
