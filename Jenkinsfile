@@ -2,15 +2,15 @@ pipeline {
     agent any
  
     tools {
-        maven 'Maven-3'
+        maven 'Maven3'
     }
  
     environment {
         // ── Replace <Server1-Private-IP> with your actual Server 1 IP ──
-        SONAR_URL      = 'http://35.170.50.55:9000'
-        NEXUS_URL      = 'http://35.170.50.55:8081'
+        SONAR_URL      = 'http://98.88.25.142:9000'
+        NEXUS_URL      = 'http://98.88.25.142:8081'
         NEXUS_REPO     = 'maven-snapshots'
-        TOMCAT_URL     = 'http://35.170.50.55:8080'
+        TOMCAT_URL     = 'http://98.88.25.142:8080'
         ARTIFACT_ID    = 'aarvitex-webapp'
         GROUP_ID       = 'com.aarvitex'
         VERSION        = '1.0-SNAPSHOT'
@@ -23,7 +23,7 @@ pipeline {
         stage('Git Checkout') {
             steps {
                 git branch: 'master',
-                    credentialsId: 'git_creds',
+                    credentialsId: 'github-creds',
                     url: 'https://github.com/Aarvitexsathya/aarvitex-webapp.git'
             }
         }
@@ -60,7 +60,7 @@ pipeline {
                 nexusArtifactUploader(
                     nexusVersion: 'nexus3',
                     protocol: 'http',
-                    nexusUrl: '172.31.43.64:8081',
+                    nexusUrl: '98.88.25.142:8081',
                     groupId: "${GROUP_ID}",
                     version: "${VERSION}",
                     repository: "${NEXUS_REPO}",
@@ -82,7 +82,7 @@ pipeline {
             steps {
                 deploy adapters: [
                     tomcat9(
-                        credentialsId: 'tomcat_creds',
+                        credentialsId: 'tomcat-creds',
                         path: '',
                         url: "${TOMCAT_URL}"
                     )
