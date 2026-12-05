@@ -54,7 +54,7 @@ pipeline {
             }
         }
  
-        stage4(' Upload to Nexus') {
+        stage(' Upload to Nexus') {
             steps {
                 // Same command as the Nexus session. Credentials come from
                 // /var/lib/jenkins/.m2/settings.xml (Section 14).
