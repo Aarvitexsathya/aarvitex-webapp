@@ -54,28 +54,15 @@ pipeline {
             }
         }
  
-        // ═══ STAGE 4: UPLOAD TO NEXUS ═══
-        stage('Upload to Nexus') {
+        stage4(' Upload to Nexus') {
             steps {
-                nexusArtifactUploader(
-                    nexusVersion: 'nexus3',
-                    protocol: 'http',
-                    nexusUrl: '98.88.25.142:8081',
-                    groupId: "${GROUP_ID}",
-                    version: "${VERSION}",
-                    repository: "${NEXUS_REPO}",
-                    credentialsId: 'nexus_creds',
-                    artifacts: [
-                        [
-                            artifactId: "${ARTIFACT_ID}",
-                            classifier: '',
-                            file: 'target/AarvitexWebApp.war',
-                            type: "${PACKAGING}"
-                        ]
-                    ]
-                )
+                // Same command as the Nexus session. Credentials come from
+                // /var/lib/jenkins/.m2/settings.xml (Section 14).
+                // 1.0-SNAPSHOT → maven-snapshots, 1.0 → maven-releases
+                sh 'mvn deploy -DskipTests'
             }
         }
+ 
  
         // ═══ STAGE 5: DEPLOY TO TOMCAT ═══
         stage('Deploy to Tomcat') {
