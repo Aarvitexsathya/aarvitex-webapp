@@ -67,18 +67,15 @@ echo ">>> Build successful: $(ls -lh target/AarvitexWebApp.war)"
 
 # ── Step 5: Install Tomcat (Port 8080) ─────────────────────
 cd /opt
-wget -q "https://archive.apache.org/dist/tomcat/tomcat-9/v${TOMCAT_VERSION}/bin/apache-tomcat-${TOMCAT_VERSION}.tar.gz"
-tar -xzf "apache-tomcat-${TOMCAT_VERSION}.tar.gz"
-rm -f "apache-tomcat-${TOMCAT_VERSION}.tar.gz"
+wget -q https://dlcdn.apache.org/tomcat/tomcat-9/v9.0.117/bin/apache-tomcat-9.0.117.tar.gz
+tar -xzf apache-tomcat-9.0.117.tar.gz
+rm -f apache-tomcat-9.0.117.tar.gz
 
-# Always run Tomcat on Java 21, with a small heap
-cat > "${TOMCAT_HOME}/bin/setenv.sh" << SETENV
-export JAVA_HOME=${JAVA_HOME_PATH}
-export CATALINA_OPTS="-Xms256m -Xmx512m"
-SETENV
+# Make scripts executable
+chmod u+x /opt/apache-tomcat-9.0.117/bin/*.sh
 
-# Two users: never give manager-gui and manager-script to the same user
-cat > "${TOMCAT_HOME}/conf/tomcat-users.xml" << TCUSERS
+# Configure Manager Access (for Jenkins deploy later)
+cat > /opt/apache-tomcat-9.0.117/conf/tomcat-users.xml << 'TCUSERS'
 <?xml version="1.0" encoding="UTF-8"?>
 <tomcat-users xmlns="http://tomcat.apache.org/xml"
               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -93,6 +90,27 @@ cat > "${TOMCAT_HOME}/conf/tomcat-users.xml" << TCUSERS
         roles="manager-script"/>
 </tomcat-users>
 TCUSERS
+
+# Allow Remote Manager Access (so Jenkins on Server 2 can deploy)
+cat > /opt/apache-tomcat-9.0.117/webapps/manager/META-INF/context.xml << 'CTXEOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<Context antiResourceLocking="false" privileged="true">
+  <!-- RemoteAddrValve removed to allow Jenkins remote deploy -->
+</Context>
+CTXEOF
+
+# Also fix host-manager context
+cat > /opt/apache-tomcat-9.0.117/webapps/host-manager/META-INF/context.xml << 'CTXEOF2'
+<?xml version="1.0" encoding="UTF-8"?>
+<Context antiResourceLocking="false" privileged="true">
+</Context>
+CTXEOF2
+
+# Start Tomcat
+/opt/apache-tomcat-9.0.117/bin/startup.sh
+
+# Deploy WAR
+cp /opt/aarvitex-webapp/target/AarvitexWebApp.war /opt/apache-tomcat-9.0.117/webapps/
 
 # Allow remote Manager access (Jenkins deploys from Server 2):
 # delete every <Valve .../> but keep the other lines in context.xml
