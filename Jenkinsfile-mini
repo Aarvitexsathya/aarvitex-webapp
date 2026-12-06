@@ -1,97 +1,75 @@
-// ============================================================
-// AARVITEX.COM — Complete DevOps Pipeline — 11 Stages
-// Git → Maven → SonarQube → Nexus → Tomcat → Docker → ECR
-// → Helm Deploy → Observability Check → Helm History → Email
-// ============================================================
-
 pipeline {
     agent any
  
     tools {
-        maven 'Maven-3'
+        maven 'Maven3'
     }
  
     environment {
         // ── Replace <Server1-Private-IP> with your actual Server 1 IP ──
-        SONAR_URL      = 'http://35.170.50.55:9000'
-        NEXUS_URL      = 'http://35.170.50.55:8081'
+        SONAR_URL      = 'http://98.88.25.142:9000'
+        NEXUS_URL      = 'http://98.88.25.142:8081'
         NEXUS_REPO     = 'maven-snapshots'
-        TOMCAT_URL     = 'http://35.170.50.55:8080'
+        TOMCAT_URL     = 'http://98.88.25.142:8080'
         ARTIFACT_ID    = 'aarvitex-webapp'
+        GROUP_ID       = 'com.aarvitex'
         VERSION        = '1.0-SNAPSHOT'
-        NEXUS_REPO     = 'maven-snapshots'
-        AWS_REGION     = 'us-east-1'
-        ECR_REGISTRY   = '715621342028.dkr.ecr.us-east-1.amazonaws.com'
-        ECR_REPO       = 'aarvitex-webapp'
-        IMAGE_TAG      = "${BUILD_NUMBER}"
-        FULL_IMAGE     = "${ECR_REGISTRY}/${ECR_REPO}:${IMAGE_TAG}"
-        HELM_RELEASE   = 'webapp-prod'
-        HELM_CHART     = './aarvitex-webapp'
-        HELM_VALUES    = 'aarvitex-webapp/values-prod.yaml'
-        K8S_NAMESPACE  = 'aarvitex'
+        PACKAGING      = 'war'
     }
-
-    tools { maven 'Maven3.9.16' }
-
+ 
     stages {
-
-        stage('1 - Git Checkout') {
+ 
+        // ═══ STAGE 1: GIT CHECKOUT ═══
+        stage('Git Checkout') {
             steps {
                 git branch: 'master',
                     credentialsId: 'github-creds',
                     url: 'https://github.com/Aarvitexsathya/aarvitex-webapp.git'
             }
         }
-
-        stage('2 - Maven Build') {
+ 
+        // ═══ STAGE 2: MAVEN BUILD ═══
+        stage('Maven Build') {
             steps {
                 sh 'mvn clean package -DskipTests=false'
-                archiveArtifacts artifacts: 'target/*.war', fingerprint: true
             }
-        }
-
-        stage('3 - SonarQube Analysis') {
-            steps {
-                withSonarQubeEnv('SonarQube') {
-                    sh """
-                        mvn sonar:sonar \\
-                            -Dsonar.projectKey=${APP_NAME} \\
-                            -Dsonar.projectName='Aarvitex WebApp' \\
-                            -Dsonar.host.url=${SONAR_URL}
-                    """
+            post {
+                success {
+                    archiveArtifacts artifacts: 'target/*.war'
                 }
             }
         }
  
-        // ═══ STAGE 4: UPLOAD TO NEXUS ═══
-        stage('Upload to Nexus') {
+        // ═══ STAGE 3: SONARQUBE ANALYSIS ═══
+        stage('SonarQube Analysis') {
             steps {
-                nexusArtifactUploader(
-                    nexusVersion: 'nexus3',
-                    protocol: 'http',
-                    nexusUrl: '172.31.43.64:8081',
-                    groupId: "${GROUP_ID}",
-                    version: "${VERSION}",
-                    repository: "${NEXUS_REPO}",
-                    credentialsId: 'nexus_creds',
-                    artifacts: [
-                        [
-                            artifactId: "${ARTIFACT_ID}",
-                            classifier: '',
-                            file: 'target/AarvitexWebApp.war',
-                            type: "${PACKAGING}"
-                        ]
-                    ]
-                )
+                withSonarQubeEnv('SonarQube') {
+                    sh '''
+                        mvn sonar:sonar \\
+                          -Dsonar.projectKey=aarvitex-webapp \\
+                          -Dsonar.projectName='Aarvitex WebApp' \\
+                          -Dsonar.host.url=${SONAR_URL}
+                    '''
+                }
             }
         }
+ 
+        stage(' Upload to Nexus') {
+            steps {
+                // Same command as the Nexus session. Credentials come from
+                // /var/lib/jenkins/.m2/settings.xml (Section 14).
+                // 1.0-SNAPSHOT → maven-snapshots, 1.0 → maven-releases
+                sh 'mvn deploy -DskipTests'
+            }
+        }
+ 
  
         // ═══ STAGE 5: DEPLOY TO TOMCAT ═══
         stage('Deploy to Tomcat') {
             steps {
                 deploy adapters: [
                     tomcat9(
-                        credentialsId: 'tomcat_creds',
+                        credentialsId: 'tomcat-creds',
                         path: '',
                         url: "${TOMCAT_URL}"
                     )
@@ -105,54 +83,11 @@ pipeline {
     // ═══ STAGE 6: POST-BUILD NOTIFICATIONS====
     post {
         success {
-            script {
-                def k8sUrl = sh(
-                    script: "kubectl get svc ${HELM_RELEASE}-service -n ${K8S_NAMESPACE} " +
-                            "-o jsonpath='{.status.loadBalancer.ingress[0].hostname}' " +
-                            "2>/dev/null || echo 'Provisioning...'",
-                    returnStdout: true
-                ).trim()
-                def grafanaUrl = sh(
-                    script: "kubectl get svc monitoring-grafana -n monitoring " +
-                            "-o jsonpath='{.status.loadBalancer.ingress[0].hostname}' " +
-                            "2>/dev/null || echo 'use port-forward'",
-                    returnStdout: true
-                ).trim()
-                emailext(
-                    subject: "SUCCESS: ${APP_NAME} Build #${BUILD_NUMBER} Deployed",
-                    body: """Pipeline completed successfully!
-
-Build Number  : #${BUILD_NUMBER}
-Docker Image  : ${FULL_IMAGE}
-Helm Release  : ${HELM_RELEASE}
-
-Application URLs:
-  Tomcat (WAR)     : ${TOMCAT_URL}/WebApp
-  Kubernetes (EKS) : http://${k8sUrl}/WebApp
-  SonarQube        : ${SONAR_URL}/dashboard?id=${APP_NAME}
-  Nexus            : ${NEXUS_URL}
-
-Observability (Grafana):
-  URL   : http://${grafanaUrl}
-  Login : admin / aarvitex123
-  Dashboard : Kubernetes / Compute Resources / Namespace (aarvitex)
-
-Rollback Command (if needed):
-  helm rollback ${HELM_RELEASE} -n ${K8S_NAMESPACE}""",
-                    to: 'sathya@aarvitex.com'
-                )
-            }
+            echo 'Pipeline completed successfully!'
+            echo "App live at: ${TOMCAT_URL}/AarvitexWebApp"
         }
         failure {
-            // --atomic already auto-rolled back K8s on Stage 8 failure
-            sh "helm history ${HELM_RELEASE} -n ${K8S_NAMESPACE} || true"
-            emailext(
-                subject: "FAILED: ${APP_NAME} Build #${BUILD_NUMBER}",
-                body: "Pipeline FAILED. Helm --atomic flag auto-rolled back Kubernetes.\n" +
-                      "Console: ${BUILD_URL}console\n" +
-                      "Manual rollback: helm rollback ${HELM_RELEASE} -n ${K8S_NAMESPACE}",
-                to: 'awsanddevops@gmail.com'
-            )
+            echo 'Pipeline failed! Check console output.'
         }
     }
 }
