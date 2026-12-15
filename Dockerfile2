@@ -1,0 +1,12 @@
+FROM tomcat:9.0-jdk21-temurin-noble
+
+LABEL maintainer="sathya@aarvitex.com"
+LABEL version="1.0"
+
+RUN rm -rf /usr/local/tomcat/webapps/*
+
+COPY target/AarvitexWebApp.war /usr/local/tomcat/webapps/WebApp.war
+
+EXPOSE 8080
+
+CMD ["catalina.sh", "run"]
