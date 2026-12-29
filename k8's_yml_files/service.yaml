@@ -1,0 +1,16 @@
+# service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: webapp-service
+  namespace: aarvitex
+  labels:
+    app: aarvitex-webapp
+spec:
+  type: LoadBalancer     # AWS creates an ELB automatically
+  selector:
+    app: aarvitex-webapp  # Routes to all Pods with this label
+  ports:
+  - protocol: TCP
+    port: 80              # External port (what users hit)
+    targetPort: 8080      # Container port (where Tomcat listens)

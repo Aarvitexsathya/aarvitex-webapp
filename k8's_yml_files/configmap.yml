@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: webapp-config
+  namespace: aarvitex
+data:
+  APP_ENV: "production"
+  APP_NAME: "Aarvitex WebApp"
+  LOG_LEVEL: "INFO"
+  TOMCAT_PORT: "8080"
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: webapp-secret
+  namespace: aarvitex
+type: Opaque
+stringData:
+  DB_USERNAME: "admin"
+  DB_PASSWORD: "Aarvitex@123"

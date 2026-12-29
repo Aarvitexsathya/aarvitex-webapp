@@ -21,5 +21,3 @@ resources:
 
 autoscaling:
   enabled: false         # No autoscaling in dev
-
-namespace: aarvitex-dev

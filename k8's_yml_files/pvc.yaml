@@ -1,0 +1,13 @@
+# pvc.yaml - Request 5GB of EBS storage on EKS
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: webapp-logs-pvc
+  namespace: aarvitex
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: gp3   # AWS EBS gp3 on EKS
+  resources:
+    requests:
+      storage: 5Gi

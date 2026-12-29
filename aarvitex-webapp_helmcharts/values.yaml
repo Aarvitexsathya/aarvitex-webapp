@@ -2,7 +2,7 @@
 
 # ── Image Configuration ──────────────────────────────────────────
 image:
-  repository: <ACCOUNT-ID>.dkr.ecr.ap-south-1.amazonaws.com/aarvitex-webapp
+  repository: 893138336246.dkr.ecr.us-east-1.amazonaws.com/aarvitex-webapp
   tag: "1.0"
   pullPolicy: IfNotPresent   # Pull only if not already on node
 
@@ -41,6 +41,3 @@ autoscaling:
 ingress:
   enabled: false
   host: ""
-
-# ── Namespace ────────────────────────────────────────────────────
-namespace: aarvitex

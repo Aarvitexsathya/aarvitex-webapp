@@ -1,0 +1,57 @@
+# deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webapp-deployment
+  namespace: aarvitex
+  labels:
+    app: aarvitex-webapp
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: aarvitex-webapp
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1        # Add 1 new pod before removing an old one
+      maxUnavailable: 0  # Never drop below 3 ready pods during an update
+  template:
+    metadata:
+      labels:
+        app: aarvitex-webapp
+    spec:
+      containers:
+      - name: webapp
+        image: 893138336246.dkr.ecr.us-east-1.amazonaws.com/aarvitex-webapp:1.0
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: webapp-config   
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /WebApp
+            port: 8080
+          initialDelaySeconds: 60
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /WebApp
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        volumeMounts:
+        - name: tomcat-logs
+          mountPath: /usr/local/tomcat/logs
+      volumes:
+      - name: tomcat-logs
+        persistentVolumeClaim:
+          claimName: webapp-logs-pvc
